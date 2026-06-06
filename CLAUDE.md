@@ -12,7 +12,7 @@ at software development companies vetting new inbound leads.
 
 - Build: `go build ./...`
 - Vet: `go vet ./...`
-- Run: `go run ./cmd/whodis <domain-or-url>` (writes `whodis-<host>.md` to the cwd)
+- Run: `go run ./cmd/whodis <domain-or-url>` (writes `reports/whodis-<host>.md`, creating `reports/` in the cwd)
 - Build a binary: `go build -o whodis ./cmd/whodis`
 
 There is no test suite yet. The Go version is 1.18 (`go.mod`); there are no
@@ -31,7 +31,9 @@ five independent `gather*` functions, each in its own file:
 - `registration.go` — RDAP (structured JSON, primary) with `whois` fallback
 - `hosting.go` — reverse DNS, ASN/org via Team Cymru WHOIS, email-service guess
 - `tls.go` — certificate metadata from a `:443` handshake
-- `site.go` — homepage fetch, security headers, robots.txt/sitemap.xml
+- `site.go` — homepage fetch, security headers, robots.txt/sitemap.xml; flags
+  anti-bot interstitials (e.g. Cloudflare challenge) via `detectChallenge` so the
+  report can warn that fingerprint results are unreliable
 - `fingerprint.go` — CMS/CiviCRM/tech detection from `site.go`'s data
 
 `report.go` renders the gathered `Report` struct to Markdown.

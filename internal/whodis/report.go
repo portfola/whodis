@@ -48,7 +48,11 @@ func renderSummary(w writer, r *Report) {
 	row("Expires", r.Registration.Expires)
 	row("Website host", r.Hosting.WebsiteHost)
 	row("Email service", r.Hosting.EmailService)
-	row("CMS", strings.Join(r.Site.CMS, ", "))
+	if len(r.Site.CMS) == 0 && r.Site.Challenged {
+		row("CMS", "_undetermined (homepage blocked by bot challenge)_")
+	} else {
+		row("CMS", strings.Join(r.Site.CMS, ", "))
+	}
 	if r.Site.CiviCRM {
 		row("CiviCRM", "detected")
 	}
@@ -173,8 +177,16 @@ func renderSite(w writer, r *Report) {
 	w("- **HTTP status:** %d\n", s.Status)
 	field(w, "Server", s.Server)
 	field(w, "X-Powered-By", s.PoweredBy)
+	if s.Challenged {
+		w("\n> ⚠️ **Homepage blocked by a %s.** The response was an anti-bot "+
+			"interstitial, not the real site, so CMS and tech detection below "+
+			"reflect the challenge page and are unreliable. Inspect the site "+
+			"manually in a browser.\n\n", s.ChallengeNote)
+	}
 	if len(s.CMS) > 0 {
 		w("- **CMS:** %s\n", strings.Join(s.CMS, ", "))
+	} else if s.Challenged {
+		w("- **CMS:** _undetermined — homepage blocked by bot challenge_\n")
 	} else {
 		w("- **CMS:** _none detected_\n")
 	}
