@@ -30,6 +30,8 @@ type SiteInfo struct {
 	PoweredBy       string
 	SecurityHeaders map[string]string // present headers only
 	MissingSecurity []string
+	Challenged      bool   // homepage was an anti-bot interstitial, not real content
+	ChallengeNote   string // human description of the challenge, when Challenged
 	CMS             []string
 	CiviCRM         bool
 	Tech            []string
@@ -58,6 +60,11 @@ func gatherSite(r *Report) {
 	r.Site.Server = resp.Header.Get("Server")
 	r.Site.PoweredBy = resp.Header.Get("X-Powered-By")
 
+	if blocked, note := detectChallenge(resp, body); blocked {
+		r.Site.Challenged = true
+		r.Site.ChallengeNote = note
+	}
+
 	for _, h := range securityHeaders {
 		if v := resp.Header.Get(h); v != "" {
 			r.Site.SecurityHeaders[h] = v
@@ -78,6 +85,30 @@ func gatherSite(r *Report) {
 			r.Site.Sitemap = snippet(sm, 1500)
 		}
 	}
+}
+
+// detectChallenge reports whether the response is an anti-bot interstitial
+// (e.g. Cloudflare's "managed challenge") rather than the real homepage. Such
+// pages carry none of the site's own markup, so any CMS/tech fingerprint drawn
+// from them is meaningless. Detection is passive — it only inspects the
+// response we already fetched.
+func detectChallenge(resp *http.Response, body string) (bool, string) {
+	// Cloudflare flags mitigated requests explicitly.
+	if strings.EqualFold(resp.Header.Get("Cf-Mitigated"), "challenge") {
+		return true, "Cloudflare bot challenge"
+	}
+
+	lower := strings.ToLower(body)
+	server := strings.ToLower(resp.Header.Get("Server"))
+	gateStatus := resp.StatusCode == http.StatusForbidden ||
+		resp.StatusCode == http.StatusServiceUnavailable
+	if gateStatus && strings.Contains(server, "cloudflare") &&
+		(strings.Contains(lower, "cdn-cgi/challenge-platform") ||
+			strings.Contains(lower, "_cf_chl_opt") ||
+			strings.Contains(lower, "just a moment")) {
+		return true, "Cloudflare bot challenge"
+	}
+	return false, ""
 }
 
 // servedAs reports whether resp is HTTP 200 with the expected content type.

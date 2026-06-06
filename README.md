@@ -21,7 +21,8 @@ go build -o whodis ./cmd/whodis
 ```
 
 Accepts a bare domain, a subdomain, a `host:port`, or a full URL. The report is
-written to the current directory as `whodis-<host>.md`. Run it once per domain.
+written to a `reports/` directory in the current directory as
+`reports/whodis-<host>.md`. Run it once per domain.
 
 ```sh
 ./whodis https://www.example.com/some/path   # also fine
@@ -36,7 +37,9 @@ written to the current directory as `whodis-<host>.md`. Run it once per domain.
   the inferred website host and email service
 - **TLS** — certificate issuer, validity dates, and Subject Alternative Names
 - **Website fingerprint** — CMS (WordPress, Drupal, …), CiviCRM, detected tech,
-  HTTP security headers, and `robots.txt` / `sitemap.xml`
+  HTTP security headers, and `robots.txt` / `sitemap.xml`. If the homepage is
+  behind an anti-bot challenge (e.g. Cloudflare), the report flags it and notes
+  that fingerprint results are unreliable rather than reporting a false negative
 
 ## Design notes
 
